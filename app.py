@@ -69,6 +69,51 @@ else:
 
 st.info(f"💡 Caja chica diaria para extras: **${diaria_real:,.0f}** *(Compras fuertes de super ya cubiertas por ${gasto_super:,.0f})*")
 
+TARIFA_ACTUAL = 15458.72
+TARIFA_PRO = 19308.17
+MES_INICIO_ACUM = "12-26"
+
+# Cálculo del mes seleccionado
+horas_mes = ingresos / TARIFA_ACTUAL if TARIFA_ACTUAL > 0 else 0
+ingreso_pro_mes = horas_mes * TARIFA_PRO
+brecha_mes = ingreso_pro_mes - ingresos
+
+# Acumulado de diferencias desde 2026-12 (sobre todo el DataFrame)
+df_ingresos_periodo = df[
+    (df["Condición"] == "Ingreso")
+    & (df["MesAnio"].dt.strftime("%Y-%m") >= MES_INICIO_ACUM)
+].copy()
+
+ingresos_por_mes = df_ingresos_periodo.groupby(
+    df_ingresos_periodo["MesAnio"].dt.strftime("%Y-%m")
+)["Importe"].sum()
+
+brechas_desde_dic = (ingresos_por_mes / TARIFA_ACTUAL) * TARIFA_PRO - ingresos_por_mes
+acumulado_brecha = brechas_desde_dic.sum() if not brechas_desde_dic.empty else 0
+
+# Tarjeta de costo de oportunidad profesional (mismo estilo visual del inicio)
+st.markdown(
+    f"""
+    <div style="
+        background-color: rgba(168, 85, 247, 0.14);
+        border-left: 4px solid #a855f7;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-top: 8px;
+        margin-bottom: 12px;
+    ">
+        <div style="font-size: 14px; line-height: 1.5;">
+            🎓 <strong>Brecha por título (est. {horas_mes:.1f} h):</strong>
+            Teórico <strong>${ingreso_pro_mes:,.0f}</strong>
+            · Diferencia mes: <strong>${brecha_mes:+,.0f}</strong>
+            · Acumulado desde dic 26: <strong>${acumulado_brecha:+,.0f}</strong>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+
 # 6. Gráfico de gastos por rubro
 st.subheader("Gastos por Rubro")
 
